@@ -50,3 +50,47 @@ export function flag(result) {
     <g transform="translate(204 104) scale(3)" color="#ffdf95">${glyph(symbol,3.2)}</g>
     <path fill="url(#silk)" d="M0 0h600v400H0z"/></svg>`
 }
+
+// Les deux bannières réutilisent les emblèmes des profils d’allégeance.
+export function standards() {
+  const standard = (right) => {
+    const [main,light,dark] = right ? ['#a33d3a','#bc5547','#742530'] : ['#234872','#385f8c','#162f52']
+    return `<g transform="translate(${right?319:147} ${right?90:54})">
+      <path d="M66 -26h5v297h-5z" fill="#80603b"/>
+      <path d="M68.5 -44l7 17-7 12-7-12z" fill="#b08b50"/>
+      <path d="M68.5 -44v29l-7-12z" fill="#d6b57b"/>
+      <rect x="-18" y="-7" width="172" height="6" rx="3" fill="#906c41"/>
+      <path d="M-31-4l14-5 5 5-5 5zm198 0-14-5-5 5 5 5z" fill="#c6a066"/>
+      <path fill="${main}" d="M0 -9h15v17h14V-9h15V8h48V-9h15V8h14V-9h15V218l-68 58L0 218Z"/>
+      <path fill="${light}" opacity=".72" d="M15 8h14l10 241-27-22zM94 8h13l6 230-25 21z"/>
+      <path fill="${dark}" opacity=".6" d="M44 8H29l6 240 19 16zM107 8h14l4 220-12 10zM0 8h8l-1 216-7-6z"/>
+      <path d="M6 9v205l62 53 62-53V9M10 9v203l58 49 58-49V9" stroke="#efcf91" opacity=".8" fill="none"/>
+      <g transform="translate(24 65) scale(1.38)" color="${right?'#ffe9c2':'#f1cb85'}">${glyph(right?'horde':'lion')}</g>
+      <path d="M68 185l4 13-4 18-4-18zM38 198h20m20 0h20" stroke="#efce8c" fill="#efce8c"/>
+    </g>`
+  }
+  return `<svg class="standards" aria-hidden="true" viewBox="0 0 600 400">
+    <defs>
+      <linearGradient id="mist" x2="0" y2="1"><stop stop-color="#f9f8f4" stop-opacity="0"/><stop offset="1" stop-color="#f9f8f4"/></linearGradient>
+      <path id="pine" d="M0 0l-4 13 2-1-5 12 3-1-6 13 9-2v7h2v-7l9 2-6-13 3 1-5-12 2 1z"/>
+    </defs>
+    <circle cx="301" cy="210" r="159" fill="#f3eddf"/>
+    <g fill="none" stroke="#d7bb8b">
+      <path d="M114 222a187 187 0 1 1 374 0"/>
+      <path d="M107 198a195 195 0 0 1 125-151m139 0a195 195 0 0 1 124 151" opacity=".55"/>
+    </g>
+    <path d="M301 7l4 24-4 15-4-15zM92 124l2 8 6 2-6 2-2 8-2-8-6-2 6-2zM525 214l3 9 6 2-6 2-3 9-2-9-6-2 6-2z" fill="#bd9252"/>
+    <path fill="#e1dfd4" d="M5 314l61-63 13 5 55-69 45 67 57-43 27 24 51-65 61 74 68-56 34 68 13-10 15 13 32-19 60 79v57H5z"/>
+    <path fill="#f9f8f4" d="M37 298l29-47 13 5 55-69-24 56-3-7-32 40-9-14zM314 170l-11 38 7-6-30 57-17-24zM477 256l-34-68 14 55 5-3z"/>
+    <path fill="#c7ccc7" d="M0 343l68-40 54-45 63 48 41-47 54 18 24-19 35 13 56-43 31 39 15-9 37 37 50-25 72 66v52H0z"/>
+    <path fill="#a5b1ae" d="M12 346l58-19 40-30 69 21 49-18 83 19 56-30 46 11 55-28 63 50 54 26v43H12z"/>
+    <g fill="#889893">
+      ${Array.from({length:59},(_,i)=>{const x=9+i*10, h=0.28+0.76*(.5+.5*Math.sin(i*i*16)), y=341-40*Math.sin(x/600*Math.PI)-h*34+14*Math.cos(i/4);return `<use href="#pine" transform="translate(${x} ${y}) scale(${h})"/>`}).join('')}
+    </g>
+    <path fill="url(#mist)" d="M0 246h600v149H0z"/>
+    <g stroke="#626e70" stroke-width="2" fill="none" stroke-linecap="round">
+      <path d="M481 142q9-2 14 5 3-10 15-12m-5-15q5-1 9 3 3-6 9-7m-57 46q7 0 11 4 2-7 10-9M60 187q8-1 13 5 4-8 12-9m-45-14q6 0 9 4 4-6 9-5"/>
+    </g>
+    ${standard(false)}${standard(true)}
+  </svg>`
+}

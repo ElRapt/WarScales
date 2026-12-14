@@ -14,8 +14,11 @@ test('répartition et ordre de présentation',()=>{
   axes.forEach((_,i)=>{
     for (const sign of [-1,1]) assert.equal(questions.filter(q=>q.axis===i && q.sign===sign).length,7)
   })
-  for(let n=0;n<100;n++){
-    const order=shuffled()
+  assert.equal(questions.filter(q=>!q.lore).length,96)
+  for(let n=0;n<500;n++){
+    const order=shuffled(n===0?()=>0:n===1?()=>0.99999:Math.random)
+    for(let i=0; i<120; i+=5) assert.equal(order.slice(i,i+5).filter(id=>questions[id].lore).length,1)
+    assert.ok(order.slice(0,4).every(id=>!questions[id].lore))
     assert.deepEqual(order.toSorted((a,b)=>a-b),questions.map(q=>q.id))
     order.slice(1).forEach((id,i)=>assert.notEqual(questions[id].axis,questions[order[i]].axis))
     for(let i=112;i<120;i+=2) assert.ok(Math.abs(order.indexOf(i)-order.indexOf(i+1))>=24)
@@ -59,6 +62,7 @@ test('les dix profils sont accessibles et chaque emblème peut apparaître',()=>
     assert.equal(heraldry(result).symbol,rules[i].symbol)
     assert.ok(!flag(result).includes('undefined'))
     assert.deepEqual(decode(encode(result)),result)
+    assert.deepEqual(decode(encode(result).replace('#r2-', '#r1-')),result)
   })
 })
 test('liens de résultats et refus des données corrompues',()=>{
@@ -66,6 +70,7 @@ test('liens de résultats et refus des données corrompues',()=>{
     const a=blank().map(()=>Math.floor(Math.random()*5)-2)
     const result=score(a)
     assert.deepEqual(decode(encode(result)),result)
+    assert.deepEqual(decode(encode(result).replace('#r2-', '#r1-')),result)
     assert.deepEqual(score(a.map(n=>-n)).points,result.points.map(([l,r])=>[r,l]))
   }
   for (const hash of ['', '#r1-', '#r1-'+ 'v'.repeat(18), '#r1-'+'0'.repeat(17)+'6', '#r1-<img src=x>']) assert.equal(decode(hash),null)

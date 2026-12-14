@@ -1,22 +1,21 @@
 import {axes,questions} from './questions.mjs'
 import {shuffled,score,validAnswer,percentages,rules,heraldry,encode,decode} from './engine.mjs'
-import {icon,symbols,flag} from './art.mjs'
+import {icon,symbols,flag,standards} from './art.mjs'
 
 const $ = s => document.querySelector(s)
 const main = $('main'), modal = $('dialog')
-const key = 'warscales-v1'
+const key = 'warscales-v2'
 const total = questions.length
 const labels = ['Tout à fait d’accord','Plutôt d’accord','Neutre ou sans avis','Plutôt en désaccord','Pas du tout d’accord']
-const shades = ['#7f60ae','#457eb1','#bb7144','#278f8c','#ab8238','#5f7cbe','#528d55','#a7484a']
 let state, view, currentResult, notification
 function notify(text) {
   $('#status').textContent = text
   clearTimeout(notification)
   notification = setTimeout(()=> $('#status').textContent='',3500)
 }
-function restore() {
+function restore(storageKey=key) {
   try {
-    const {order,answers,index} = JSON.parse(localStorage.getItem(key))
+    const {order,answers,index} = JSON.parse(localStorage.getItem(storageKey))
     if (Array.isArray(order) && order.length === total && new Set(order).size === total &&
       order.every(n=> Number.isInteger(n) && questions[n]) && Array.isArray(answers) &&
       answers.length === total && Number.isInteger(index) && index >= 0 && index <= total &&
@@ -46,8 +45,7 @@ function render() {
   main.focus({preventScroll:true})
   window.scrollTo(0,0)
 }
-const ornament = `<div class="ornament" aria-hidden="true"><i></i>${icon('scales',2.45)}<i></i></div>`
-const axisIcon = i => `<span class="gem" style="--stone:${shades[i]}">${icon(symbols[i],2.35)}</span>`
+const axisIcon = i => `<span class="axis-icon">${icon(symbols[i],2.9)}</span>`
 const button = (action,text,cls='') => `<button data-action="${action}" class="${cls}">${text}</button>`
 const heading = text => `<h2 class="heading">${text}</h2>`
 function home() {
@@ -56,17 +54,23 @@ function home() {
   const done = state?.index === total
   const started = state?.answers.some(validAnswer)
   const label = done ? 'Voir mon résultat' : started ? 'Reprendre le test' : 'Commencer le test'
+  const previous = restore('warscales-v1')
+  const archive = previous?.index===total
+    ? `<a class="archive" href="${encode(score(previous.answers)).replace('#r2-', '#r1-')}">Voir mon ancien résultat</a>`
+    : previous && !state ? '<p class="archive">Les questions ont changé. Commence un nouveau test pour cette édition.</p>' : ''
   main.innerHTML = `<section class="hero">
-    ${ornament}
-    <h1>WarScales</h1>
-    <h2>Le test politique d’Azeroth</h2>
-    <p>Réponds dans la peau de ton personnage et découvre<br class="wide"> ses valeurs, ses allégeances et son drapeau.</p>
-    ${button('start',label+icon('arrow',4),'primary')}
-    <div class="meta">${icon('list',4)} ${started && !done ? state.answers.filter(validAnswer).length+' / ' : ''}${total} questions <b>◆</b> ${icon('clock',4)} 15 à 20 min</div>
-    ${started ? button('restart','Recommencer','link') : ''}
+    <div class="copy">
+      <h1>Le test politique <em>d’Azeroth</em></h1>
+      <p>Incarne ton personnage et découvre ses valeurs, ses allégeances et son drapeau.</p>
+      ${button('start',label+icon('arrow',4),'primary')}
+      <div class="meta">${icon('list',4)} ${started && !done ? state.answers.filter(validAnswer).length+' / ' : ''}${total} questions <span>·</span> ${icon('clock',4)} 15 à 20 min</div>
+      ${started ? button('restart','Recommencer','link') : ''}
+      ${archive}
+    </div>
+    ${standards()}
   </section>
   <section id="axes">${heading('Les huit axes')}
-    <div class="gems">${axes.map(([name],i)=>button('axis'+i,axisIcon(i)+name)).join('')}</div>
+    <div class="axis-grid">${axes.map(([name,left,right],i)=>button('axis'+i,axisIcon(i)+`<span>${name}<small>${left} · ${right}</small></span>`)).join('')}</div>
   </section>`
 }
 function fresh() {
@@ -108,6 +112,7 @@ function results() {
   const own=state?.index===total && encode(score(state.answers)) === location.hash
   main.innerHTML = `<section class="panel results">
     <h1>Profil politique</h1>
+    ${location.hash.startsWith('#r1-') ? '<p class="note">Première édition du questionnaire</p>' : ''}
     <div class="summary"><div class="flag">${flag(currentResult)}</div>
     <div><h2>${heraldry(currentResult).motto}</h2>
     <div class="badges">${badges.map(i=>button('badge'+i,badge(i))).join('') || '<p>Aucune affinité marquée</p>'}</div>
@@ -135,11 +140,11 @@ function explain(i) {
 }
 function about() {
   show('À propos',`<p>WarScales adapte le principe de <a href="https://github.com/Conobi/politiscales">PolitiScales</a> au jeu de rôle dans l’univers de Warcraft. Les affirmations expriment des opinions parfois très hostiles. Elles ne constituent ni un récit officiel ni un jugement sur le joueur.</p>
-  <h3>Comment répondre ?</h3><p>Adopte le point de vue de ton personnage. Tu peux choisir « Neutre ou sans avis » si un événement lui est inconnu. Au clavier, utilise les touches 1 à 5 dans l’ordre des réponses et la flèche gauche pour revenir.</p>
+  <h3>Comment répondre ?</h3><p>Adopte le point de vue de ton personnage. Le test alterne 96 questions générales et 24 cas propres à Warcraft, dont huit sur les allégeances. Tu peux choisir « Neutre ou sans avis » si un événement lui est inconnu. Au clavier, utilise les touches 1 à 5 dans l’ordre des réponses et la flèche gauche pour revenir.</p>
   <h3>Comment lire les scores ?</h3><p>Chaque axe comprend 14 questions de même poids, sept dans chaque sens. Une réponse tranchée donne deux points au pôle choisi. Une réponse modérée lui donne un point et laisse l’autre au centre. Une réponse neutre laisse les deux au centre.</p>
   <p>Huit autres questions mesurent les allégeances. Les badges dépendent de plusieurs réponses concordantes. Le premier badge détermine l’emblème principal. En son absence, l’axe le plus marqué prend le relais. Les convictions les plus nettes forment la devise.</p>
   <h3>Confidentialité</h3><p>Ta progression est enregistrée dans ce navigateur. Un lien partagé contient les scores et les badges, sans les réponses individuelles. Aucun compte ni outil de suivi.</p>
-  ${state?button('erase','Effacer ma sauvegarde','small'):''}
+  ${(state || restore('warscales-v1'))?button('erase','Effacer ma sauvegarde','small'):''}
   <p class="note">Projet de fans indépendant de Blizzard Entertainment. Warcraft et World of Warcraft sont des marques de Blizzard Entertainment.</p>`)
 }
 function download(blob,name) {
@@ -165,8 +170,8 @@ const actions = {
   start:()=> !state ? fresh() : route(state.index === total ? encode(score(state.answers)) : '#test'),
   restart:()=>show('Recommencer ?',`<p>La nouvelle partie remplacera ta sauvegarde actuelle.</p><div class="controls">${button('close','Annuler')}${button('fresh','Recommencer','small')}</div>`),
   fresh,finish:()=>{state.index=total;persist();route(encode(score(state.answers)))},revise:()=>{state.index=0;persist();route('#test')},
-  erase:()=>show('Effacer la sauvegarde ?',`<p>Les réponses enregistrées sur cet appareil seront supprimées.</p><div class="controls">${button('close','Annuler')}${button('confirmErase','Effacer','small')}</div>`),
-  confirmErase:()=>{try{localStorage.removeItem(key)}catch{} state=null;route()},
+  erase:()=>show('Effacer la sauvegarde ?',`<p>Toutes les réponses enregistrées par WarScales dans ce navigateur seront supprimées.</p><div class="controls">${button('close','Annuler')}${button('confirmErase','Effacer','small')}</div>`),
+  confirmErase:()=>{try{localStorage.removeItem(key);localStorage.removeItem("warscales-v1")}catch{} state=null;route()},
   axes:()=>show('Les huit axes',axes.map(([name,a,b],i)=>button('axis'+i,`<strong>${name}</strong> ${a} / ${b}`,'entry')).join('')),
   badges:()=>show('Les badges',rules.map(({description},i)=>`<article>${badge(i)}<p>${description}</p></article>`).join('')),
   flag:()=>download(new Blob([flag(currentResult)],{type:'image/svg+xml'}),'drapeau.svg'),

@@ -44,13 +44,13 @@ export const rules = [
     a => faction(a,113,112)],
   ['Lordaeronnais','lord','#25477c','Tu veux restaurer la lignée Menethil et préserver l’héritage du royaume humain.',
     a => affinity(a,29,43,33,-106)],
-  ['Cartel gobelin','gear','#38602f','Tu défends la propriété des cartels et la liberté de conclure des contrats risqués.',
+  ['Cartel gobelin','gear','#38602f','Tu défends la propriété privée et la liberté de conclure des contrats risqués.',
     (a,p) => affinity(a,71,65,59,-74) && delta(p[4]) >= 4 && delta(p[5]) >= 4],
   ['Cercle cénarien','leaf','#216050','Tu accordes aux druides un droit de regard sur les chantiers et protèges les terres sauvages.',
     (a,p) => affinity(a,88,84,86,-95) && delta(p[6]) <= -8],
   ['Réprouvé','skull','#553a75','Tu défends le droit des morts-vivants à retrouver une patrie, une famille et une voix politique.',
     a => affinity(a,42,-5,-43,32) && a[5] <= 0],
-  ['Confrérie défias','mask','#802f37','Tu soutiens la révolte des travailleurs et la redistribution des richesses des marches de l’Ouest.',
+  ['Confrérie défias','mask','#802f37','Tu soutiens la révolte des travailleurs et la redistribution des terres.',
     (a,p) => affinity(a,98,58,60,-105) && delta(p[4]) <= -4 && delta(p[7]) <= -4],
   ['Kirin Tor','eye','#543986','Tu veux une magie ouverte aux deux factions, enseignée et encadrée par des institutions communes.',
     a => affinity(a,44,78,107,-47)],
@@ -66,17 +66,38 @@ export function shuffled(random = Math.random) {
     }
     return list
   }
-  // 14 tours de huit axes. Les deux questions apparentées sur les factions
-  // sont espacées d'au moins trois tours.
-  const pools = axes.map((_,i) => shuffle(questions.filter(q => q.axis === i).map(q => q.id)))
-  const factions = shuffle([112,114,116,118]).map(id => shuffle([id,id+1]))
-  const specials = new Map([0,2,4,6,7,9,11,13].map((n,i) => [n, factions[i%4][Math.floor(i/4)]]))
+  // Chaque série de cinq contient quatre principes généraux et un cas d’Azeroth.
+  // Les deux énoncés d’une paire d’allégeances sont séparés de douze séries.
+  const general = shuffle(questions.filter(q => !q.lore))
+  const lore = shuffle(questions.filter(q => q.lore && q.axis < axes.length))
+  const pairs = shuffle([112,114,116,118]).map(id => shuffle([id,id+1]))
   const order = []
-  for (let turn=0; turn<14; turn++) {
-    const row = shuffle(pools.map(p => p[turn]))
-    if (questions[order.at(-1)]?.axis === questions[row[0]].axis) row.reverse()
-    if(specials.has(turn)) row.splice(4,0,specials.get(turn))
-    order.push(...row)
+  for (let block=0; block<24; block++) {
+    const example = block%3 === 1
+      ? questions[pairs[Math.floor(block/3)%4][Math.floor(block/12)]]
+      : lore.pop()
+    const slot = block === 0 ? 4 : 2 + Math.floor(random()*2)
+    for (let i=0; i<5; i++) {
+      if (i===slot) {
+        order.push(example.id)
+        continue
+      }
+      const last = questions[order.at(-1)]?.axis
+      const next = i===slot-1 ? example.axis : -1
+      const j = general.findIndex(q => q.axis!==last && q.axis!==next)
+      // Si les dernières cartes sont du même axe, échanger avec une carte antérieure.
+      if(j<0) {
+        const card=general.pop()
+        const k=order.findIndex((id,n) => {
+          const q=questions[id]
+          return !q.lore && q.axis!==last && q.axis!==next &&
+            questions[order[n-1]]?.axis!==card.axis &&
+            questions[order[n+1]]?.axis!==card.axis && n<order.length-1
+        })
+        order.push(order[k])
+        order[k]=card.id
+      } else order.push(general.splice(j,1)[0].id)
+    }
   }
   return order
 }
@@ -84,10 +105,10 @@ export function shuffled(random = Math.random) {
 // Le fragment partagé ne contient ni nom, ni réponse individuelle.
 export function encode({points,badges}) {
   const bits = badges.reduce((m,b) => m | 1 << b, 0)
-  return '#r1-' + points.flat().map(n => n.toString(32)).join('') + bits.toString(32).padStart(2,'0')
+  return '#r2-' + points.flat().map(n => n.toString(32)).join('') + bits.toString(32).padStart(2,'0')
 }
 export function decode(hash) {
-  if (!/^#r1-[0-9a-v]{18}$/.test(hash)) return null
+  if (!/^#r[12]-[0-9a-v]{18}$/.test(hash)) return null
   const digits = [...hash.slice(4,20)].map(c => parseInt(c,32))
   const points = axes.map((_,i) => digits.slice(2*i,2*i+2))
   const bits = parseInt(hash.slice(-2),32)
